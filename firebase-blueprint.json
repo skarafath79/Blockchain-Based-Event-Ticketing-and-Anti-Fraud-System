@@ -1,0 +1,567 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered platform user with role-based access control.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "customer", "staff"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "email", "role", "createdAt"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Event listing with capacity tracking and ticket pricing.",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 3000
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Technology", "Workshop", "Cultural", "Conference", "Sports", "Music"]
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "date": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "startTime": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "endTime": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "organizer": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "ticketPrice": {
+          "type": "number"
+        },
+        "capacity": {
+          "type": "number"
+        },
+        "ticketsSold": {
+          "type": "number"
+        },
+        "maxTicketsPerUser": {
+          "type": "number"
+        },
+        "bookingStartDate": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "bookingEndDate": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Published", "Sold Out", "Completed", "Cancelled"]
+        },
+        "blockchainEventId": {
+          "type": "number"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "eventId",
+        "name",
+        "description",
+        "imageUrl",
+        "category",
+        "venue",
+        "city",
+        "date",
+        "startTime",
+        "endTime",
+        "organizer",
+        "ticketPrice",
+        "capacity",
+        "ticketsSold",
+        "maxTicketsPerUser",
+        "bookingStartDate",
+        "bookingEndDate",
+        "status",
+        "createdBy",
+        "createdAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Ticket purchase order linking customer, event, and payment.",
+      "type": "object",
+      "properties": {
+        "bookingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "holderName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pending", "Successful", "Failed", "Refunded"]
+        },
+        "bookingStatus": {
+          "type": "string",
+          "enum": ["Confirmed", "Cancelled", "Refunded"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "bookingId",
+        "userId",
+        "eventId",
+        "eventName",
+        "holderName",
+        "quantity",
+        "totalAmount",
+        "paymentStatus",
+        "bookingStatus",
+        "createdAt"
+      ]
+    },
+    "Ticket": {
+      "title": "Ticket",
+      "description": "Individual blockchain-registered digital ticket with cryptographic QR token.",
+      "type": "object",
+      "properties": {
+        "ticketId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "holderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "ticketPrice": {
+          "type": "number"
+        },
+        "ticketHash": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 140
+        },
+        "qrToken": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pending", "Successful", "Failed", "Refunded"]
+        },
+        "ticketStatus": {
+          "type": "string",
+          "enum": ["Valid", "Used", "Cancelled", "Refunded"]
+        },
+        "checkInStatus": {
+          "type": "string",
+          "enum": ["NotCheckedIn", "CheckedIn"]
+        },
+        "blockchainTxHash": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "blockchainMode": {
+          "type": "string",
+          "enum": ["HARDHAT_LOCAL", "SIMULATED"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "checkedInAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ticketId",
+        "bookingId",
+        "userId",
+        "holderName",
+        "eventId",
+        "eventName",
+        "ticketPrice",
+        "ticketHash",
+        "qrToken",
+        "paymentStatus",
+        "ticketStatus",
+        "checkInStatus",
+        "blockchainTxHash",
+        "blockchainMode",
+        "createdAt"
+      ]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Verified payment record for a booking.",
+      "type": "object",
+      "properties": {
+        "paymentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["Razorpay", "DemoPayment"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pending", "Successful", "Failed", "Refunded"]
+        },
+        "providerTransactionId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "paymentId",
+        "bookingId",
+        "userId",
+        "amount",
+        "provider",
+        "paymentStatus",
+        "providerTransactionId",
+        "createdAt"
+      ]
+    },
+    "BlockchainRecord": {
+      "title": "BlockchainRecord",
+      "description": "On-chain or simulated ledger registration and verification record for a ticket.",
+      "type": "object",
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketHash": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 140
+        },
+        "network": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "contractAddress": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "transactionHash": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "registrationStatus": {
+          "type": "string",
+          "enum": ["Registered", "Simulated"]
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["Verified", "Pending", "CheckedIn", "Revoked"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recordId",
+        "ticketId",
+        "eventId",
+        "userId",
+        "ticketHash",
+        "network",
+        "contractAddress",
+        "transactionHash",
+        "registrationStatus",
+        "verificationStatus",
+        "createdAt"
+      ]
+    },
+    "CheckIn": {
+      "title": "CheckIn",
+      "description": "QR scan verification attempt record (valid, duplicate, or invalid).",
+      "type": "object",
+      "properties": {
+        "checkInId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "eventId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "holderName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "scannedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["VALID", "DUPLICATE", "INVALID"]
+        },
+        "scanTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 240
+        }
+      },
+      "required": [
+        "checkInId",
+        "ticketId",
+        "eventId",
+        "holderName",
+        "scannedBy",
+        "status",
+        "scanTime",
+        "reason"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit trail of system, booking, blockchain, and security events.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["logId", "action", "actorId", "targetId", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles and RBAC roles."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Event listings, capacities, and pricing."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Customer ticket bookings."
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/Ticket" },
+      "description": "Individual blockchain-backed QR tickets."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Verified payment transactions."
+    },
+    "/blockchainRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/BlockchainRecord" },
+      "description": "Blockchain registration and verification ledger."
+    },
+    "/checkIns/{checkInId}": {
+      "schema": { "$ref": "#/entities/CheckIn" },
+      "description": "Gate QR check-in and fraud/duplicate scan attempts."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Security and operational audit logs."
+    }
+  }
+}

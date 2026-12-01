@@ -1,0 +1,386 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'skarafath79@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    function isStaffOrAdmin() {
+      return isAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff'
+      );
+    }
+
+    // Validation Blueprints
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'fullName', 'email', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.role in ['admin', 'customer', 'staff'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll([
+          'eventId', 'name', 'description', 'imageUrl', 'category', 'venue', 'city',
+          'date', 'startTime', 'endTime', 'organizer', 'ticketPrice', 'capacity',
+          'ticketsSold', 'maxTicketsPerUser', 'bookingStartDate', 'bookingEndDate',
+          'status', 'createdBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'eventId', 'name', 'description', 'imageUrl', 'category', 'venue', 'city',
+          'date', 'startTime', 'endTime', 'organizer', 'ticketPrice', 'capacity',
+          'ticketsSold', 'maxTicketsPerUser', 'bookingStartDate', 'bookingEndDate',
+          'status', 'blockchainEventId', 'createdBy', 'createdAt'
+        ]) &&
+        isValidId(data.eventId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 3000 &&
+        data.imageUrl is string && data.imageUrl.size() <= 500 &&
+        data.category in ['Technology', 'Workshop', 'Cultural', 'Conference', 'Sports', 'Music'] &&
+        data.venue is string && data.venue.size() >= 2 && data.venue.size() <= 200 &&
+        data.city is string && data.city.size() >= 2 && data.city.size() <= 100 &&
+        data.date is string && data.date.size() >= 4 && data.date.size() <= 30 &&
+        data.startTime is string && data.startTime.size() <= 20 &&
+        data.endTime is string && data.endTime.size() <= 20 &&
+        data.organizer is string && data.organizer.size() >= 2 && data.organizer.size() <= 120 &&
+        data.ticketPrice is number && data.ticketPrice >= 0 && data.ticketPrice <= 1000000 &&
+        data.capacity is number && data.capacity >= 1 && data.capacity <= 1000000 &&
+        data.ticketsSold is number && data.ticketsSold >= 0 && data.ticketsSold <= data.capacity &&
+        data.maxTicketsPerUser is number && data.maxTicketsPerUser >= 1 && data.maxTicketsPerUser <= 100 &&
+        data.bookingStartDate is string && data.bookingStartDate.size() <= 30 &&
+        data.bookingEndDate is string && data.bookingEndDate.size() <= 30 &&
+        data.status in ['Draft', 'Published', 'Sold Out', 'Completed', 'Cancelled'] &&
+        (!('blockchainEventId' in data) || (data.blockchainEventId is number && data.blockchainEventId >= 0)) &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'bookingId', 'userId', 'eventId', 'eventName', 'holderName',
+          'quantity', 'totalAmount', 'paymentStatus', 'bookingStatus', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookingId', 'userId', 'eventId', 'eventName', 'holderName',
+          'quantity', 'totalAmount', 'paymentStatus', 'bookingStatus', 'createdAt'
+        ]) &&
+        isValidId(data.bookingId) &&
+        isValidId(data.userId) &&
+        isValidId(data.eventId) &&
+        data.eventName is string && data.eventName.size() >= 1 && data.eventName.size() <= 140 &&
+        data.holderName is string && data.holderName.size() >= 1 && data.holderName.size() <= 120 &&
+        data.quantity is number && data.quantity >= 1 && data.quantity <= 100 &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 100000000 &&
+        data.paymentStatus in ['Pending', 'Successful', 'Failed', 'Refunded'] &&
+        data.bookingStatus in ['Confirmed', 'Cancelled', 'Refunded'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTicket(data) {
+      return data.keys().hasAll([
+          'ticketId', 'bookingId', 'userId', 'holderName', 'eventId', 'eventName',
+          'ticketPrice', 'ticketHash', 'qrToken', 'paymentStatus', 'ticketStatus',
+          'checkInStatus', 'blockchainTxHash', 'blockchainMode', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ticketId', 'bookingId', 'userId', 'holderName', 'eventId', 'eventName',
+          'ticketPrice', 'ticketHash', 'qrToken', 'paymentStatus', 'ticketStatus',
+          'checkInStatus', 'blockchainTxHash', 'blockchainMode', 'createdAt', 'checkedInAt'
+        ]) &&
+        isValidId(data.ticketId) &&
+        isValidId(data.bookingId) &&
+        isValidId(data.userId) &&
+        data.holderName is string && data.holderName.size() >= 1 && data.holderName.size() <= 120 &&
+        isValidId(data.eventId) &&
+        data.eventName is string && data.eventName.size() >= 1 && data.eventName.size() <= 140 &&
+        data.ticketPrice is number && data.ticketPrice >= 0 && data.ticketPrice <= 1000000 &&
+        data.ticketHash is string && data.ticketHash.size() >= 10 && data.ticketHash.size() <= 140 &&
+        data.qrToken is string && data.qrToken.size() >= 10 && data.qrToken.size() <= 600 &&
+        data.paymentStatus in ['Pending', 'Successful', 'Failed', 'Refunded'] &&
+        data.ticketStatus in ['Valid', 'Used', 'Cancelled', 'Refunded'] &&
+        data.checkInStatus in ['NotCheckedIn', 'CheckedIn'] &&
+        data.blockchainTxHash is string && data.blockchainTxHash.size() <= 140 &&
+        data.blockchainMode in ['HARDHAT_LOCAL', 'SIMULATED'] &&
+        data.createdAt is timestamp &&
+        (!('checkedInAt' in data) || data.checkedInAt is timestamp);
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+          'paymentId', 'bookingId', 'userId', 'amount', 'provider',
+          'paymentStatus', 'providerTransactionId', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'paymentId', 'bookingId', 'userId', 'amount', 'provider',
+          'paymentStatus', 'providerTransactionId', 'createdAt'
+        ]) &&
+        isValidId(data.paymentId) &&
+        isValidId(data.bookingId) &&
+        isValidId(data.userId) &&
+        data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+        data.provider in ['Razorpay', 'DemoPayment'] &&
+        data.paymentStatus in ['Pending', 'Successful', 'Failed', 'Refunded'] &&
+        data.providerTransactionId is string && data.providerTransactionId.size() >= 4 && data.providerTransactionId.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBlockchainRecord(data) {
+      return data.keys().hasAll([
+          'recordId', 'ticketId', 'eventId', 'userId', 'ticketHash', 'network',
+          'contractAddress', 'transactionHash', 'registrationStatus', 'verificationStatus', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'recordId', 'ticketId', 'eventId', 'userId', 'ticketHash', 'network',
+          'contractAddress', 'transactionHash', 'registrationStatus', 'verificationStatus', 'createdAt'
+        ]) &&
+        isValidId(data.recordId) &&
+        isValidId(data.ticketId) &&
+        isValidId(data.eventId) &&
+        isValidId(data.userId) &&
+        data.ticketHash is string && data.ticketHash.size() >= 10 && data.ticketHash.size() <= 140 &&
+        data.network is string && data.network.size() >= 2 && data.network.size() <= 80 &&
+        data.contractAddress is string && data.contractAddress.size() >= 2 && data.contractAddress.size() <= 120 &&
+        data.transactionHash is string && data.transactionHash.size() >= 10 && data.transactionHash.size() <= 140 &&
+        data.registrationStatus in ['Registered', 'Simulated'] &&
+        data.verificationStatus in ['Verified', 'Pending', 'CheckedIn', 'Revoked'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCheckIn(data) {
+      return data.keys().hasAll([
+          'checkInId', 'ticketId', 'eventId', 'holderName', 'scannedBy', 'status', 'scanTime', 'reason'
+        ]) &&
+        data.keys().hasOnly([
+          'checkInId', 'ticketId', 'eventId', 'holderName', 'scannedBy', 'status', 'scanTime', 'reason'
+        ]) &&
+        isValidId(data.checkInId) &&
+        data.ticketId is string && data.ticketId.size() <= 128 &&
+        data.eventId is string && data.eventId.size() <= 128 &&
+        data.holderName is string && data.holderName.size() <= 120 &&
+        isValidId(data.scannedBy) &&
+        data.status in ['VALID', 'DUPLICATE', 'INVALID'] &&
+        data.scanTime is timestamp &&
+        data.reason is string && data.reason.size() <= 240;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['logId', 'action', 'actorId', 'targetId', 'details', 'createdAt']) &&
+        data.keys().hasOnly(['logId', 'action', 'actorId', 'targetId', 'details', 'createdAt']) &&
+        isValidId(data.logId) &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+        isValidId(data.actorId) &&
+        data.targetId is string && data.targetId.size() <= 128 &&
+        data.details is string && data.details.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    // Users Collection (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerified() && (resource.data.uid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isVerified() && isValidId(userId) && isValidUser(incoming()) &&
+        incoming().uid == userId &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (incoming().role == 'customer' || (isBootstrappedAdmin() && incoming().role == 'admin'));
+      allow update: if isVerified() && isValidId(userId) && isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'role'])) ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['fullName']))
+        );
+      allow delete: if false;
+    }
+
+    // Events Collection
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && (resource.data.status != 'Draft' || isAdmin());
+      allow list: if resource.data.status != 'Draft' || (isVerified() && (resource.data.createdBy == request.auth.uid || isBootstrappedAdmin()));
+      allow create: if isAdmin() && isValidId(eventId) && isValidEvent(incoming()) &&
+        incoming().eventId == eventId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().ticketsSold == 0 &&
+        incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(eventId) && isValidEvent(incoming()) &&
+        incoming().eventId == existing().eventId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (
+            existing().status == 'Published' &&
+            incoming().ticketsSold > existing().ticketsSold &&
+            incoming().ticketsSold <= existing().capacity &&
+            ((incoming().ticketsSold == existing().capacity && incoming().status == 'Sold Out') ||
+             (incoming().ticketsSold < existing().capacity && incoming().status == 'Published')) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['ticketsSold', 'status'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(eventId) && (existing().status == 'Draft' || existing().ticketsSold == 0);
+    }
+
+    // Bookings Collection
+    match /bookings/{bookingId} {
+      allow get: if isVerified() && isValidId(bookingId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isVerified() && isValidId(bookingId) && isValidBooking(incoming()) &&
+        incoming().bookingId == bookingId &&
+        incoming().userId == request.auth.uid &&
+        incoming().paymentStatus == 'Successful' &&
+        incoming().bookingStatus == 'Confirmed' &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/events/$(incoming().eventId));
+      allow update: if isAdmin() && isValidId(bookingId) && isValidBooking(incoming()) &&
+        incoming().bookingId == existing().bookingId &&
+        incoming().userId == existing().userId &&
+        incoming().eventId == existing().eventId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'bookingStatus']);
+      allow delete: if false;
+    }
+
+    // Tickets Collection
+    match /tickets/{ticketId} {
+      allow get: if isVerified() && isValidId(ticketId) && (existing().userId == request.auth.uid || isStaffOrAdmin());
+      allow list: if isVerified() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isVerified() && isValidId(ticketId) && isValidTicket(incoming()) &&
+        incoming().ticketId == ticketId &&
+        incoming().userId == request.auth.uid &&
+        incoming().paymentStatus == 'Successful' &&
+        incoming().ticketStatus == 'Valid' &&
+        incoming().checkInStatus == 'NotCheckedIn' &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId));
+      allow update: if isVerified() && isValidId(ticketId) && isValidTicket(incoming()) &&
+        incoming().ticketId == existing().ticketId &&
+        incoming().bookingId == existing().bookingId &&
+        incoming().userId == existing().userId &&
+        incoming().eventId == existing().eventId &&
+        incoming().ticketHash == existing().ticketHash &&
+        incoming().qrToken == existing().qrToken &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (
+            isStaffOrAdmin() &&
+            existing().ticketStatus == 'Valid' &&
+            existing().checkInStatus == 'NotCheckedIn' &&
+            existing().paymentStatus == 'Successful' &&
+            incoming().ticketStatus == 'Used' &&
+            incoming().checkInStatus == 'CheckedIn' &&
+            incoming().checkedInAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['ticketStatus', 'checkInStatus', 'checkedInAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // Payments Collection
+    match /payments/{paymentId} {
+      allow get: if isVerified() && isValidId(paymentId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isVerified() && isValidId(paymentId) && isValidPayment(incoming()) &&
+        incoming().paymentId == paymentId &&
+        incoming().userId == request.auth.uid &&
+        incoming().paymentStatus == 'Successful' &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId));
+      allow update: if isAdmin() && isValidId(paymentId) && isValidPayment(incoming()) &&
+        incoming().paymentId == existing().paymentId &&
+        incoming().bookingId == existing().bookingId &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus']);
+      allow delete: if false;
+    }
+
+    // Blockchain Records Collection
+    match /blockchainRecords/{recordId} {
+      allow get: if isVerified() && isValidId(recordId) && (existing().userId == request.auth.uid || isStaffOrAdmin());
+      allow list: if isVerified() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isVerified() && isValidId(recordId) && isValidBlockchainRecord(incoming()) &&
+        incoming().recordId == recordId &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/tickets/$(incoming().ticketId));
+      allow update: if isVerified() && isValidId(recordId) && isValidBlockchainRecord(incoming()) &&
+        incoming().recordId == existing().recordId &&
+        incoming().ticketId == existing().ticketId &&
+        incoming().eventId == existing().eventId &&
+        incoming().userId == existing().userId &&
+        incoming().ticketHash == existing().ticketHash &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (isStaffOrAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['verificationStatus']))
+        );
+      allow delete: if false;
+    }
+
+    // Check-ins Collection
+    match /checkIns/{checkInId} {
+      allow get: if isVerified() && isValidId(checkInId) && (existing().scannedBy == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.scannedBy == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isStaffOrAdmin() && isValidId(checkInId) && isValidCheckIn(incoming()) &&
+        incoming().checkInId == checkInId &&
+        incoming().scannedBy == request.auth.uid &&
+        incoming().scanTime == request.time;
+      allow update, delete: if false;
+    }
+
+    // Audit Logs Collection
+    match /auditLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isVerified() && (resource.data.actorId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isVerified() && isValidId(logId) && isValidAuditLog(incoming()) &&
+        incoming().logId == logId &&
+        incoming().actorId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

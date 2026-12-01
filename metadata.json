@@ -1,0 +1,6 @@
+{
+  "name": "BlockTicket – Blockchain Event Ticketing & Anti-Fraud System",
+  "description": "Secure blockchain-backed event ticketing platform with cryptographic QR passes, payment verification, and one-time anti-fraud gate scanning.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

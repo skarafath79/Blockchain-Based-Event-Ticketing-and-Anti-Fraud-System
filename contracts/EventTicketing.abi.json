@@ -1,0 +1,20 @@
+[
+  "constructor()",
+  "event EventCreated(uint256 indexed eventId, address indexed organizer, string name, uint256 capacity, uint256 ticketPrice)",
+  "event EventStatusUpdated(uint256 indexed eventId, bool active)",
+  "event TicketRegistered(string indexed ticketIdIndex, string ticketId, uint256 indexed eventId, address indexed owner, bytes32 ticketHash)",
+  "event TicketCheckedIn(string indexed ticketIdIndex, string ticketId, uint256 indexed eventId, address indexed checkedInBy, uint256 checkedInAt)",
+  "event TicketCancelled(string indexed ticketIdIndex, string ticketId, uint256 indexed eventId)",
+  "function owner() view returns (address)",
+  "function nextEventId() view returns (uint256)",
+  "function authorizedStaff(address) view returns (bool)",
+  "function setStaffAuthorization(address _staff, bool _authorized)",
+  "function createEvent(string _name, uint256 _capacity, uint256 _ticketPrice) returns (uint256)",
+  "function setEventStatus(uint256 _eventId, bool _active)",
+  "function registerTicket(string _ticketId, uint256 _eventId, address _ticketOwner, bytes32 _ticketHash)",
+  "function verifyTicket(string _ticketId, bytes32 _expectedHash) view returns (bool exists, bool isValid, bool isUsed, bool hashMatches, uint256 eventId, address ticketOwner)",
+  "function checkInTicket(string _ticketId)",
+  "function cancelTicket(string _ticketId)",
+  "function getEventDetails(uint256 _eventId) view returns (uint256 eventId, address organizer, string name, uint256 capacity, uint256 ticketPrice, uint256 ticketsSold, bool active)",
+  "function getTicketDetails(string _ticketId) view returns (string ticketId, uint256 eventId, address ticketOwner, bytes32 ticketHash, bool isValid, bool isUsed, uint256 registeredAt, uint256 checkedInAt)"
+]
